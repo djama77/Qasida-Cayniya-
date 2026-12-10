@@ -17,7 +17,26 @@ class QasidaApp extends StatelessWidget {
       title: 'Qasida Cayniya',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF17684B),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF17684B),
+          brightness: Brightness.light,
+          surface: const Color(0xFFF7F8F4),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F8F4),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF7F8F4),
+          foregroundColor: Color(0xFF174B39),
+          centerTitle: false,
+          elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 1,
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
         useMaterial3: true,
       ),
       home: const HomePage(),
@@ -72,34 +91,69 @@ class _HomePageState extends State<HomePage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Qasida Cayniya',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Lecture du PDF et écoute audio hors connexion.',
-                    ),
-                    const SizedBox(height: 12),
-                    const Row(
-                      children: [
-                        Icon(Icons.offline_bolt_outlined),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Le PDF est intégré à l’application et reste disponible sans Internet.',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF174B39), Color(0xFF23765A)],
                 ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.auto_stories, color: Color(0xFFE9D9A6), size: 28),
+                      SizedBox(width: 10),
+                      Text(
+                        'BIBLIOTHÈQUE SPIRITUELLE',
+                        style: TextStyle(
+                          color: Color(0xFFE9D9A6),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'قصيدة العينية',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Qasida Cayniya',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Lire, écouter et retrouver votre progression, même sans connexion.',
+                    style: TextStyle(color: Colors.white70, height: 1.4),
+                  ),
+                  const SizedBox(height: 18),
+                  const Row(
+                    children: [
+                      Icon(Icons.offline_bolt, color: Color(0xFFE9D9A6), size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'PDF et récitations disponibles hors ligne',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -518,34 +572,107 @@ class _AudioPageState extends State<AudioPage> {
           _audioCard(part: 1, title: 'Cheikh Bache — Partie 1'),
           _audioCard(part: 2, title: 'Cheikh Bache — Partie 2'),
           const SizedBox(height: 12),
-          StreamBuilder<Duration>(
-            stream: player.positionStream,
-            initialData: Duration.zero,
-            builder: (_, snapshot) {
-              final position = snapshot.data ?? Duration.zero;
-              final duration = player.duration ?? Duration.zero;
-              final maxMs = duration.inMilliseconds > 0
-                  ? duration.inMilliseconds.toDouble()
-                  : 1.0;
-              final value = position.inMilliseconds
-                  .clamp(0, maxMs.toInt())
-                  .toDouble();
-              return Column(
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              child: Column(
                 children: [
-                  Slider(
-                    min: 0,
-                    max: maxMs,
-                    value: value,
-                    onChanged: duration.inMilliseconds > 0
-                        ? (v) => player.seek(
-                              Duration(milliseconds: v.round()),
-                            )
-                        : null,
+                  Row(
+                    children: [
+                      const Icon(Icons.graphic_eq, color: Color(0xFF17684B)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          activePart == null
+                              ? 'Aucune piste sélectionnée'
+                              : 'Lecture en cours — Partie $activePart',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      StreamBuilder<bool>(
+                        stream: player.playingStream,
+                        initialData: false,
+                        builder: (_, snapshot) => Icon(
+                          snapshot.data == true ? Icons.volume_up : Icons.volume_mute,
+                          color: const Color(0xFF17684B),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text('${_format(position)} / ${_format(duration)}'),
+                  StreamBuilder<Duration>(
+                    stream: player.positionStream,
+                    initialData: Duration.zero,
+                    builder: (_, snapshot) {
+                      final position = snapshot.data ?? Duration.zero;
+                      final duration = player.duration ?? Duration.zero;
+                      final maxMs = duration.inMilliseconds > 0
+                          ? duration.inMilliseconds.toDouble()
+                          : 1.0;
+                      final value = position.inMilliseconds
+                          .clamp(0, maxMs.toInt())
+                          .toDouble();
+                      return Column(
+                        children: [
+                          Slider(
+                            min: 0,
+                            max: maxMs,
+                            value: value,
+                            onChanged: duration.inMilliseconds > 0
+                                ? (v) => player.seek(Duration(milliseconds: v.round()))
+                                : null,
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(_format(position)),
+                              Text(_format(duration)),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Reculer de 10 secondes',
+                        onPressed: activePart == null
+                            ? null
+                            : () {
+                                final next = player.position - const Duration(seconds: 10);
+                                player.seek(next < Duration.zero ? Duration.zero : next);
+                              },
+                        icon: const Icon(Icons.replay_10),
+                      ),
+                      StreamBuilder<bool>(
+                        stream: player.playingStream,
+                        initialData: false,
+                        builder: (_, snapshot) => FilledButton.tonalIcon(
+                          onPressed: activePart == null
+                              ? null
+                              : () => snapshot.data == true ? player.pause() : player.play(),
+                          icon: Icon(snapshot.data == true ? Icons.pause : Icons.play_arrow),
+                          label: Text(snapshot.data == true ? 'Pause' : 'Reprendre'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Avancer de 10 secondes',
+                        onPressed: activePart == null
+                            ? null
+                            : () {
+                                final duration = player.duration ?? Duration.zero;
+                                final next = player.position + const Duration(seconds: 10);
+                                player.seek(next > duration ? duration : next);
+                              },
+                        icon: const Icon(Icons.forward_10),
+                      ),
+                    ],
+                  ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),
