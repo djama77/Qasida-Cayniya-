@@ -5,9 +5,14 @@ on:
   push:
     branches:
       - main
+      - feat/qasida-spiritual-library
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -39,7 +44,6 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        continue-on-error: true
         run: flutter analyze
 
       - name: Build release APK
